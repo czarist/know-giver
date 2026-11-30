@@ -66,7 +66,8 @@ O edital é lido no seu computador; só o conteúdo programático vai para a IA.
   pergunta para qual você vai concorrer, então o plano traz as matérias comuns e só as
   específicas do *seu* cargo.
 - **Sua rotina.** O número de semanas e de horas por semana define um plano por semana,
-  matéria e tópico. Dá para manter vários concursos lado a lado.
+  matéria e tópico. Na aba Plano de Estudo, agrupe os tópicos por semana, matéria ou
+  dificuldade. Dá para manter vários concursos lado a lado.
 - **PDF escaneado.** Páginas sem texto podem ser transcritas por um modelo de visão que
   você configura.
 
