@@ -91,7 +91,7 @@ Model reference: <https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b>
 
 ## Current Status
 
-Version 0.47.5. Everything an agent can build and check without a human ear, a
+Version 0.47.6. Everything an agent can build and check without a human ear, a
 microphone or other platforms is done. What remains open needs a person, hardware or
 the real AI service (listed under "Not yet verified"). Each release ends with a
 CHANGELOG entry, the workspace version bump and an annotated tag `vX.Y.Z` on `main`.
@@ -105,6 +105,8 @@ shows the running window. Reminders are Know Giver's own popup, every 3 hours by
 (30 minutes to 8 hours in Settings), while the student is away from the app and the
 active plan has an unfinished subject. Native tray, popup and installer behavior still
 needs testing on Windows, macOS and Linux.
+
+In 0.47.6: the study plan can group topics by week, subject or difficulty.
 
 In 0.47.5: the lesson's device picker works inside its popup (plain lists), a calmer
 chat box (two lines, Enter sends), a neutral emoji button and line-style emoji in the
@@ -245,7 +247,7 @@ binaries passed `--version`. Vulkan still relies on the computer's compatible GP
 
 ## Phase 2 — Study Core
 - [x] Study plan generation from edital (LLM, JSON mode, per-role, weeks × hours)
-- [x] Display and navigation of the study plan (by week / by subject)
+- [x] Display and navigation of the study plan (by week / by subject / by difficulty)
 - [x] Progress tracking (topic status, lessons, quiz stats)
 - [x] Basic quizzes (multiple choice, options shuffled, explanations)
 

@@ -6,6 +6,12 @@ All notable changes to Know Giver. Format based on
 
 ## [Unreleased]
 
+## [0.47.6] - 2026-11-30
+
+### Added
+- The Study plan screen can group topics by week, subject or difficulty: easy, medium
+  and hard. The grouping is available in all six interface languages.
+
 ## [0.47.5] - 2026-11-28
 
 ### Changed
