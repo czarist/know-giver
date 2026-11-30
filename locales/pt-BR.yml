@@ -191,6 +191,8 @@ plan:
   summary: "%{weeks} semanas · %{topics} tópicos · %{done} concluídos"
   by_week: "Por semana"
   by_subject: "Por matéria"
+  by_difficulty: "Por dificuldade"
+  difficulty_empty: "Nenhum tópico neste nível."
   switch: "Trocar plano"
   week: "Semana %{n}"
   this_week: "esta semana"

@@ -71,10 +71,15 @@ pub fn show(app: &mut KnowGiverApp, ui: &mut egui::Ui) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.selectable_value(
                 &mut state.plan_view,
-                PlanView::BySubject,
+                PlanView::Difficulty,
+                t!("plan.by_difficulty"),
+            );
+            ui.selectable_value(
+                &mut state.plan_view,
+                PlanView::Subject,
                 t!("plan.by_subject"),
             );
-            ui.selectable_value(&mut state.plan_view, PlanView::ByWeek, t!("plan.by_week"));
+            ui.selectable_value(&mut state.plan_view, PlanView::Week, t!("plan.by_week"));
             if engine.plans().len() > 1 {
                 egui::ComboBox::from_id_salt("plan_picker")
                     .selected_text(t!("plan.switch"))
@@ -102,8 +107,11 @@ pub fn show(app: &mut KnowGiverApp, ui: &mut egui::Ui) {
     ui.add_space(4.0);
 
     egui::ScrollArea::vertical().show(ui, |ui| match state.plan_view {
-        PlanView::ByWeek => by_week(ui, engine, plan, idle, &mut ask, &mut actions),
-        PlanView::BySubject => by_subject(ui, engine, plan, idle, &mut ask, &mut actions),
+        PlanView::Week => by_week(ui, engine, plan, idle, &mut ask, &mut actions),
+        PlanView::Subject => by_subject(ui, engine, plan, idle, &mut ask, &mut actions),
+        PlanView::Difficulty => {
+            by_difficulty(ui, engine, plan, idle, &mut ask, &mut actions);
+        }
     });
 
     if let Some((scope, regenerate)) = ask.0
@@ -264,6 +272,35 @@ fn by_subject(
                 );
                 for topic in &subject.topics {
                     topic_row(ui, engine, None, topic, idle, ask, actions);
+                }
+            });
+    }
+}
+
+fn by_difficulty(
+    ui: &mut egui::Ui,
+    engine: &Engine,
+    plan: &StudyPlan,
+    idle: bool,
+    ask: &mut HandoutAsk,
+    actions: &mut Actions,
+) {
+    for difficulty in Difficulty::ALL {
+        let title = i18n::difficulty(difficulty);
+        egui::CollapsingHeader::new(RichText::new(title).strong())
+            .id_salt(("difficulty", difficulty.as_str()))
+            .default_open(true)
+            .show(ui, |ui| {
+                let mut found = false;
+                for (subject, topic) in plan
+                    .topics()
+                    .filter(|(_, topic)| topic.difficulty == difficulty)
+                {
+                    found = true;
+                    topic_row(ui, engine, Some(&subject.name), topic, idle, ask, actions);
+                }
+                if !found {
+                    ui.label(t!("plan.difficulty_empty"));
                 }
             });
     }

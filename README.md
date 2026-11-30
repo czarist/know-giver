@@ -66,7 +66,8 @@ The exam notice is read on your machine; only its syllabus goes to the AI.
   asks which one you are applying for, so the plan has the shared subjects plus only
   *your* position's specific ones.
 - **Your schedule.** Number of weeks and hours per week shape a plan by week, subject
-  and topic. Keep several exams side by side.
+  and topic. In the plan, group topics by week, subject or difficulty. Keep several
+  exams side by side.
 - **Scanned PDFs.** Pages without text can be transcribed by a vision model you configure.
 
 <p align="center">

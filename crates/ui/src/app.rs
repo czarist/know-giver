@@ -112,8 +112,9 @@ struct Toast {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PlanView {
     #[default]
-    ByWeek,
-    BySubject,
+    Week,
+    Subject,
+    Difficulty,
 }
 
 /// UI-only state: form contents and view choices.

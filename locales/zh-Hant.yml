@@ -191,6 +191,8 @@ plan:
   summary: "%{weeks} 周 · %{topics} 個知識點 · 已完成 %{done} 個"
   by_week: "按周"
   by_subject: "按科目"
+  by_difficulty: "按難度"
+  difficulty_empty: "此難度沒有知識點。"
   switch: "切換計劃"
   week: "第 %{n} 周"
   this_week: "本週"
