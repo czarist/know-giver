@@ -91,7 +91,7 @@ Model reference: <https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b>
 
 ## Current Status
 
-Version 0.48.0. Everything an agent can build and check without a human ear, a
+Version 0.48.1. Everything an agent can build and check without a human ear, a
 microphone or other platforms is done. What remains open needs a person, hardware or
 the real AI service (listed under "Not yet verified"). Each release ends with a
 CHANGELOG entry, the workspace version bump and an annotated tag `vX.Y.Z` on `main`.
@@ -105,6 +105,9 @@ shows the running window. Reminders are Know Giver's own popup, every 3 hours by
 (30 minutes to 8 hours in Settings), while the student is away from the app and the
 active plan has an unfinished subject. Native tray, popup and installer behavior still
 needs testing on Windows, macOS and Linux.
+
+In 0.48.1: the update check falls back to the release page when GitHub's API limit is
+reached (shared internet addresses), so the update bar still appears.
 
 In 0.48.0: code is shown as formatted code in the lesson chat, quizzes and reviews and is
 never read aloud; the topic's handout opens beside a review.
@@ -1041,6 +1044,8 @@ the app; the grade matches a hand count.
     Windows, from the README commands.
   - In-app update end to end: the bar, download, checksum, silent installer on Windows (it
     closes the app and opens the new version) and the install script on macOS and Linux.
+  - Fallback when GitHub's API limit is reached (v0.48.1): the release page's redirect gives
+    the version; checked live against a real release, the in-app bar not yet seen this way.
   - No Intel macOS or ARM Linux package yet: those systems get the release page.
   - Desktop shortcut question and uninstallers (v0.33.1): the Inno uninstaller's study-data
     question on Windows, and `uninstall.sh` on macOS and Linux.
