@@ -342,6 +342,9 @@ quiz:
     keep_going: "A lesson on this topic is worth it before the next quiz."
 
 review:
+  open_handout: "Open handout"
+  close_handout: "Close handout"
+  no_handout: "This topic has no study handout yet. Generate it from the Study plan screen."
   round: "Question %{n} of %{total}"
   next_question: "Next question"
   finish_early: "Or stop here and grade the review:"

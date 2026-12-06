@@ -12,6 +12,7 @@ mod app;
 mod art;
 mod audio_devices;
 mod code_colors;
+mod code_text;
 mod emoji;
 mod emoji_set;
 mod export;

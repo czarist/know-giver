@@ -342,6 +342,9 @@ quiz:
     keep_going: "下次測驗前，先上一節這個知識點的課吧。"
 
 review:
+  open_handout: "查看講義"
+  close_handout: "關閉講義"
+  no_handout: "這個主題還沒有學習講義。請在學習計劃頁面產生。"
   round: "第 %{n} 題，共 %{total} 題"
   next_question: "下一題"
   finish_early: "也可以在這裡結束，並評價這次複習："
