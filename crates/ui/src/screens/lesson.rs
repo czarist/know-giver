@@ -314,7 +314,7 @@ fn paint_captions(ui: &egui::Ui, area: egui::Rect, lesson: &LessonSession) {
             Speaker::Tutor => String::new(),
             Speaker::Student => format!("{}: ", t!("lesson.you")),
         };
-        format!("{prefix}{}", turn.text)
+        format!("{prefix}{}", crate::code_text::without_code(&turn.text))
     };
     let width = (area.width() - 80.0).max(200.0);
     let galley = ui.painter().layout(
@@ -784,7 +784,7 @@ fn side_panel(
                     Speaker::Student => (t!("lesson.you"), p.highlight),
                 };
                 ui.label(RichText::new(who).small().color(color));
-                crate::emoji::label(ui, &turn.text);
+                crate::code_text::show(ui, &turn.text, None, crate::emoji::label);
                 if turn.speaker == Speaker::Tutor {
                     ui.push_id(("reaction", index), |ui| {
                         if let Some(reaction) =

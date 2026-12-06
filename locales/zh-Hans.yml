@@ -342,6 +342,9 @@ quiz:
     keep_going: "下次测验前，先上一节这个知识点的课吧。"
 
 review:
+  open_handout: "查看讲义"
+  close_handout: "关闭讲义"
+  no_handout: "这个主题还没有学习讲义。请在学习计划页面生成。"
   round: "第 %{n} 题，共 %{total} 题"
   next_question: "下一题"
   finish_early: "也可以在这里结束，并评价这次复习："

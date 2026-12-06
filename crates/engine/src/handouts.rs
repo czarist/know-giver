@@ -261,6 +261,15 @@ impl Engine {
         lesson_plan(&cached.content, length.max_steps())
     }
 
+    /// The topic's written handout, to read while answering a review.
+    /// `None` until one was generated.
+    pub fn topic_handout(&self, topic: TopicId) -> Option<TopicHandout> {
+        let json = self.store.handout(topic).ok()??;
+        serde_json::from_str::<CachedHandout>(&json)
+            .ok()
+            .map(|cached| cached.content)
+    }
+
     /// Where handout pictures come from, or `None` when pictures are off.
     pub(crate) fn picture_cache(&self) -> Option<PathBuf> {
         self.settings
