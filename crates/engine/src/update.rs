@@ -215,7 +215,17 @@ fn agent(timeout: Duration) -> ureq::Agent {
         .into()
 }
 
+/// The latest release, from GitHub's API, or from the release pages when
+/// the API refuses: it allows 60 anonymous requests an hour per address,
+/// and an address shared by many homes (CGNAT) runs out of them.
 fn fetch_latest() -> Result<Option<Release>, String> {
+    fetch_latest_api().or_else(|api_err| {
+        tracing::debug!(%api_err, "release API refused; trying the release pages");
+        fetch_latest_page(env!("CARGO_PKG_VERSION")).map_err(|err| format!("{api_err}; {err}"))
+    })
+}
+
+fn fetch_latest_api() -> Result<Option<Release>, String> {
     let body = agent(Duration::from_secs(20))
         .get(LATEST)
         .header("Accept", "application/vnd.github+json")
@@ -225,6 +235,77 @@ fn fetch_latest() -> Result<Option<Release>, String> {
         .read_to_string()
         .map_err(|e| e.to_string())?;
     parse_release(&body, env!("CARGO_PKG_VERSION"), package_name())
+}
+
+/// `/releases/latest` redirects to the latest release's tag page; the
+/// assets have fixed names (see the release workflow).
+fn fetch_latest_page(current: &str) -> Result<Option<Release>, String> {
+    let no_redirects: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(20)))
+        .user_agent(USER_AGENT)
+        .max_redirects(0)
+        .build()
+        .into();
+    let response = no_redirects
+        .head(format!("{REPOSITORY}/releases/latest"))
+        .call()
+        .map_err(|e| e.to_string())?;
+    let location = response
+        .headers()
+        .get("location")
+        .and_then(|v| v.to_str().ok())
+        .ok_or_else(|| format!("no redirect from the release page ({})", response.status()))?;
+    let Some(release) = release_from_tag_page(location, current, package_name())? else {
+        return Ok(None);
+    };
+    // The size only drives the progress bar.
+    let size = release
+        .package
+        .as_ref()
+        .and_then(|p| agent(Duration::from_secs(20)).head(&p.url).call().ok())
+        .and_then(|r| {
+            r.headers()
+                .get("content-length")?
+                .to_str()
+                .ok()?
+                .parse()
+                .ok()
+        })
+        .unwrap_or(0);
+    Ok(Some(Release {
+        package: release.package.map(|p| Asset { size, ..p }),
+        ..release
+    }))
+}
+
+/// The release a tag page URL names, when it is newer than `current`.
+fn release_from_tag_page(
+    location: &str,
+    current: &str,
+    package: Option<&str>,
+) -> Result<Option<Release>, String> {
+    let tag = location
+        .rsplit_once("/releases/tag/")
+        .map(|(_, tag)| tag.trim_end_matches('/'))
+        .filter(|tag| !tag.is_empty() && !tag.contains('/'))
+        .ok_or_else(|| format!("unexpected release page {location:?}"))?;
+    let (Some(latest), Some(running)) = (version(tag), version(current)) else {
+        return Err(format!("unreadable version {tag:?}"));
+    };
+    if latest <= running {
+        return Ok(None);
+    }
+    let download = |name: &str| format!("{REPOSITORY}/releases/download/{tag}/{name}");
+    Ok(Some(Release {
+        version: tag.trim_start_matches('v').to_owned(),
+        page: format!("{REPOSITORY}/releases/tag/{tag}"),
+        package: package.map(|name| Asset {
+            name: name.to_owned(),
+            url: download(name),
+            size: 0,
+        }),
+        checksums: Some(download(CHECKSUMS)),
+    }))
 }
 
 #[derive(Deserialize)]
@@ -435,6 +516,43 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(!none.installable());
+    }
+
+    #[test]
+    fn the_release_page_redirect_is_read() {
+        let page = format!("{REPOSITORY}/releases/tag/v0.48.0");
+        let found = release_from_tag_page(&page, "0.47.6", Some("KnowGiver-setup.exe"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(found.version, "0.48.0");
+        assert_eq!(found.page, page);
+        assert!(found.installable());
+        assert_eq!(
+            found.package.unwrap().url,
+            format!("{REPOSITORY}/releases/download/v0.48.0/KnowGiver-setup.exe")
+        );
+        assert_eq!(
+            found.checksums.as_deref(),
+            Some(format!("{REPOSITORY}/releases/download/v0.48.0/SHA256SUMS.txt").as_str())
+        );
+        assert_eq!(release_from_tag_page(&page, "0.48.0", None).unwrap(), None);
+        assert!(
+            !release_from_tag_page(&page, "0.1.0", None)
+                .unwrap()
+                .unwrap()
+                .installable()
+        );
+        assert!(release_from_tag_page(&format!("{REPOSITORY}/releases"), "0.1.0", None).is_err());
+    }
+
+    /// Live check of the fallback: `cargo test -p kg-engine -- --ignored release_pages`.
+    #[test]
+    #[ignore = "needs the network"]
+    fn release_pages_answer() {
+        let found = fetch_latest_page("0.1.0").unwrap().unwrap();
+        if let Some(package) = found.package {
+            assert!(package.size > 0, "{package:?}");
+        }
     }
 
     #[test]
