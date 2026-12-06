@@ -6,6 +6,15 @@ All notable changes to Know Giver. Format based on
 
 ## [Unreleased]
 
+## [0.48.1] - 2026-12-06
+
+### Fixed
+- The update bar did not appear when GitHub's API refused the check: it allows 60
+  anonymous requests an hour per internet address, and an address shared by many homes
+  (common with mobile and fiber providers) runs out of them. The app now reads the
+  latest version from the release page instead, and still checks the download against
+  `SHA256SUMS.txt`.
+
 ## [0.48.0] - 2026-12-06
 
 ### Added
