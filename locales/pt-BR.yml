@@ -342,6 +342,9 @@ quiz:
     keep_going: "Vale uma aula sobre esse tópico antes do próximo quiz."
 
 review:
+  open_handout: "Ver apostila"
+  close_handout: "Fechar apostila"
+  no_handout: "Este tópico ainda não tem apostila. Gere a apostila dele na tela Plano de estudo."
   round: "Pergunta %{n} de %{total}"
   next_question: "Próxima pergunta"
   finish_early: "Ou encerre aqui e dê a nota da revisão:"

@@ -2,7 +2,7 @@
 
 use chrono::Days;
 use egui::{Color32, RichText};
-use kg_engine::{Command, Engine, ReviewGrade, ReviewSession, ReviewStep};
+use kg_engine::{Command, Engine, ReviewGrade, ReviewSession, ReviewStep, TopicHandout, TopicId};
 use rust_i18n::t;
 
 use super::{Actions, lesson_action};
@@ -21,9 +21,37 @@ pub fn show(app: &mut KnowGiverApp, ui: &mut egui::Ui) {
     let state = &mut app.ui;
     widgets::header(ui, &t!("review.title"), &t!("review.subtitle"));
 
+    // The topic's handout beside the questions, to look things up.
+    match engine.review() {
+        Some(session) => {
+            if let Some((topic, handout)) = &state.review_handout {
+                if *topic == session.topic_id {
+                    egui::Panel::right("review_handout")
+                        .resizable(true)
+                        .default_size(ui.available_width() * 0.45)
+                        .frame(egui::Frame::new().inner_margin(egui::Margin {
+                            left: 14,
+                            ..Default::default()
+                        }))
+                        .show(ui, |ui| handout_panel(ui, handout.as_ref()));
+                } else {
+                    state.review_handout = None;
+                }
+            }
+        }
+        None => state.review_handout = None,
+    }
+
     egui::ScrollArea::vertical().show(ui, |ui| {
         if let Some(session) = engine.review() {
-            session_view(ui, engine, session, &mut state.review_answer, &mut actions);
+            session_view(
+                ui,
+                engine,
+                session,
+                &mut state.review_answer,
+                &mut state.review_handout,
+                &mut actions,
+            );
         } else {
             due_list(ui, engine, &mut actions);
         }
@@ -105,6 +133,7 @@ fn session_view(
     engine: &Engine,
     session: &ReviewSession,
     answer: &mut String,
+    handout: &mut Option<(TopicId, Option<TopicHandout>)>,
     actions: &mut Actions,
 ) {
     let p = theme::palette(ui.ctx());
@@ -113,6 +142,17 @@ fn session_view(
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui.button(t!("common.cancel")).clicked() {
                 actions.send(Command::CloseReview);
+            }
+            let label = if handout.is_some() {
+                t!("review.close_handout")
+            } else {
+                t!("review.open_handout")
+            };
+            if ui.button(label).clicked() {
+                *handout = match handout {
+                    Some(_) => None,
+                    None => Some((session.topic_id, engine.topic_handout(session.topic_id))),
+                };
             }
         });
     });
@@ -159,7 +199,11 @@ fn session_view(
             grade_buttons(ui, None, actions);
         }
         ReviewStep::Grading { question, answer } => {
-            widgets::card(ui, |ui| ui.label(RichText::new(question).size(17.0)));
+            widgets::card(ui, |ui| {
+                crate::code_text::show(ui, question, Some(17.0), |ui, text| {
+                    ui.label(RichText::new(text).size(17.0));
+                })
+            });
             widgets::hint(ui, answer);
             ui.horizontal(|ui| {
                 ui.spinner();
@@ -172,7 +216,11 @@ fn session_view(
             feedback,
             suggested,
         } => {
-            widgets::card(ui, |ui| ui.label(RichText::new(question).size(17.0)));
+            widgets::card(ui, |ui| {
+                crate::code_text::show(ui, question, Some(17.0), |ui, text| {
+                    ui.label(RichText::new(text).size(17.0));
+                })
+            });
             widgets::hint(ui, given);
             let color = match ReviewGrade::from_level(feedback.score) {
                 ReviewGrade::Again => p.danger,
@@ -202,10 +250,64 @@ fn session_view(
     }
 }
 
+/// The topic's handout as text: introduction, sections, examples, pitfalls
+/// and summary. Its exercises stay out, since they carry their answers.
+fn handout_panel(ui: &mut egui::Ui, handout: Option<&TopicHandout>) {
+    let Some(handout) = handout else {
+        ui.add_space(8.0);
+        widgets::hint(ui, &t!("review.no_handout"));
+        return;
+    };
+    egui::ScrollArea::vertical()
+        .id_salt("review_handout_text")
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.add_space(8.0);
+            ui.label(RichText::new(&handout.topic).strong().size(17.0));
+            widgets::hint(ui, &handout.subject);
+            if !handout.introduction.is_empty() {
+                ui.add_space(6.0);
+                ui.label(&handout.introduction);
+            }
+            for section in &handout.sections {
+                ui.add_space(10.0);
+                ui.label(RichText::new(&section.heading).strong());
+                for paragraph in &section.paragraphs {
+                    ui.label(paragraph);
+                }
+                if !section.key_points.is_empty() {
+                    ui.add_space(4.0);
+                    widgets::hint(ui, &t!("handout.label.key_points"));
+                    bullets(ui, &section.key_points);
+                }
+            }
+            for (label, items) in [
+                (t!("handout.label.examples"), &handout.examples),
+                (t!("handout.label.pitfalls"), &handout.pitfalls),
+                (t!("handout.label.summary"), &handout.summary),
+            ] {
+                if !items.is_empty() {
+                    ui.add_space(10.0);
+                    ui.label(RichText::new(label).strong());
+                    bullets(ui, items);
+                }
+            }
+            ui.add_space(8.0);
+        });
+}
+
+fn bullets(ui: &mut egui::Ui, items: &[String]) {
+    for item in items {
+        ui.label(format!("• {item}"));
+    }
+}
+
 /// The question, with a button to hear it again.
 fn question_card(ui: &mut egui::Ui, engine: &Engine, question: &str, actions: &mut Actions) {
     widgets::card(ui, |ui| {
-        ui.label(RichText::new(question).size(17.0));
+        crate::code_text::show(ui, question, Some(17.0), |ui, text| {
+            ui.label(RichText::new(text).size(17.0));
+        });
         if engine.settings().voice_enabled
             && engine.tts_ready()
             && ui.small_button(t!("review.listen_again")).clicked()

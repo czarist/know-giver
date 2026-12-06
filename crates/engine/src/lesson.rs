@@ -1178,6 +1178,8 @@ impl Engine {
                         return Err(err.into());
                     }
                 };
+                // The chat shows the code in place; the voice never reads it.
+                let shown = reply.shown_text(kg_audio::strip_language_marks);
                 let text = std::mem::take(&mut reply.speech);
                 let said_step = kg_ai::spoken_step(&text);
                 let mut spoken_live = false;
@@ -1187,7 +1189,7 @@ impl Engine {
                     spoken_live = lesson.speech_job.is_some();
                     // The full reply replaces the streamed captions; while it
                     // is still being spoken, once the voice is done.
-                    lesson.pending_reply = Some(kg_audio::strip_language_marks(&text));
+                    lesson.pending_reply = Some(shown);
                     if !spoken_live {
                         settle_reply(lesson);
                     }

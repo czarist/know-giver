@@ -342,6 +342,9 @@ quiz:
     keep_going: "다음 퀴즈 전에 이 주제 수업을 들어 보는 게 좋아요."
 
 review:
+  open_handout: "교재 보기"
+  close_handout: "교재 닫기"
+  no_handout: "이 주제에는 아직 학습 교재가 없습니다. 학습 계획 화면에서 만드세요."
   round: "%{total}문제 중 %{n}번"
   next_question: "다음 문제"
   finish_early: "또는 여기서 멈추고 복습을 평가하세요:"

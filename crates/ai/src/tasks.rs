@@ -172,6 +172,51 @@ fn code_entry(code: &str) -> Option<String> {
     })
 }
 
+/// Where speech starts again after code written in the middle of a line
+/// ("CODIGO: f(x);\n} Repare: ..."): in the code's last line, a space after
+/// `}`, `;` or `)` followed by a capitalized word or by CJK text. `None`
+/// while the rest still looks like code.
+fn code_end(code: &str) -> Option<usize> {
+    let start = code.rfind("\\n").map_or(0, |at| at + 2);
+    let last = &code[start..];
+    let mut previous = None;
+    let mut chars = last.char_indices().peekable();
+    while let Some((_, ch)) = chars.next() {
+        if !ch.is_whitespace() {
+            previous = Some(ch);
+            continue;
+        }
+        if !matches!(previous, Some('}' | ';' | ')')) {
+            continue;
+        }
+        while chars.peek().is_some_and(|(_, c)| c.is_whitespace()) {
+            chars.next();
+        }
+        let &(at, first) = chars.peek()?;
+        let cjk = first.is_alphabetic() && !first.is_lowercase() && !first.is_uppercase();
+        let word = first.is_uppercase()
+            && last[at + first.len_utf8()..]
+                .chars()
+                .next()
+                .is_some_and(char::is_lowercase);
+        if cjk || word {
+            return Some(start + at);
+        }
+        previous = None;
+    }
+    None
+}
+
+/// Speech written before a `CODIGO:` in the middle of a line, without the
+/// "EXEMPLO" models put in front of it.
+fn before_code(text: &str) -> &str {
+    let text = text.trim_end().trim_end_matches('*').trim_end();
+    text.strip_suffix("EXEMPLO:")
+        .or_else(|| text.strip_suffix("EXEMPLO"))
+        .unwrap_or(text)
+        .trim_end()
+}
+
 /// The step of a line that is only a step marker, in any case and with or
 /// without the colon ("Etapa: 3", "ETAPA 3", "**ETAPA: 3**"). A sentence
 /// that starts with the word ("Etapa 3 é sobre...") is not one.
@@ -267,12 +312,53 @@ pub struct TutorReply {
     pub finished: bool,
     /// What the tutor noticed about how the student learns, for their notes.
     pub notes: Vec<String>,
+    /// The answer as the chat shows it: the speech with its code in place.
+    pub shown: Vec<ShownPart>,
+}
+
+/// A piece of a tutor answer in the chat.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ShownPart {
+    /// Spoken text.
+    Speech(String),
+    /// Code, shown formatted and never spoken; lines separated by `\n`.
+    Code(String),
 }
 
 impl TutorReply {
+    /// The answer as the chat shows it, code in Markdown fences; `speech`
+    /// cleans each spoken part.
+    pub fn shown_text(&self, speech: impl Fn(&str) -> String) -> String {
+        if self.shown.is_empty() {
+            return speech(&self.speech);
+        }
+        self.shown
+            .iter()
+            .map(|part| match part {
+                ShownPart::Speech(text) => speech(text.trim()),
+                ShownPart::Code(code) => format!("{CODE_FENCE}\n{code}\n{CODE_FENCE}"),
+            })
+            .filter(|part| !part.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     /// Splits the "QUADRO: a | b" line off the end of the model's answer.
     pub fn parse(text: &str) -> Self {
-        let mut speech = Vec::new();
+        let mut speech: Vec<&str> = Vec::new();
+        let mut shown: Vec<ShownPart> = Vec::new();
+        let say = |shown: &mut Vec<ShownPart>, text: &str| match shown.last_mut() {
+            Some(ShownPart::Speech(last)) => {
+                last.push('\n');
+                last.push_str(text);
+            }
+            _ => shown.push(ShownPart::Speech(text.to_owned())),
+        };
+        let show_code = |shown: &mut Vec<ShownPart>, entry: &str| {
+            if let Some(code) = entry.strip_prefix(CODE_MARKER) {
+                shown.push(ShownPart::Code(code.trim_start().replace("\\n", "\n")));
+            }
+        };
         let mut board = Vec::new();
         let mut outline = Vec::new();
         let mut step = None;
@@ -285,6 +371,7 @@ impl TutorReply {
                 match fence.take() {
                     Some(code) => {
                         if let Some(entry) = code_entry(&code.join("\\n")) {
+                            show_code(&mut shown, &entry);
                             board.push(entry);
                         }
                     }
@@ -297,9 +384,27 @@ impl TutorReply {
                 continue;
             }
             let clean = line.trim().trim_matches('*').trim();
-            if let Some(rest) = clean.strip_prefix(CODE_MARKER) {
-                if let Some(entry) = code_entry(rest) {
+            // Code, at the start of the line or in the middle of speech
+            // ("... vêm primeiro. EXEMPLO CODIGO: try {\n...} Repare: ...").
+            let code_at = clean
+                .find(CODE_MARKER)
+                .filter(|&at| at == 0 || (board_marker(clean).is_none() && !progress_line(clean)));
+            if let Some(at) = code_at {
+                let before = before_code(&clean[..at]);
+                if !before.is_empty() {
+                    speech.push(before);
+                    say(&mut shown, before);
+                }
+                let rest = &clean[at + CODE_MARKER.len()..];
+                let end = code_end(rest).unwrap_or(rest.len());
+                if let Some(entry) = code_entry(&rest[..end]) {
+                    show_code(&mut shown, &entry);
                     board.push(entry);
+                }
+                let after = rest[end..].trim();
+                if !after.is_empty() {
+                    speech.push(after);
+                    say(&mut shown, after);
                 }
                 continue;
             }
@@ -341,6 +446,7 @@ impl TutorReply {
                 step = Some(n);
                 if !line[..at].trim().is_empty() {
                     speech.push(&line[..at]);
+                    say(&mut shown, &line[..at]);
                 }
                 continue;
             }
@@ -380,12 +486,14 @@ impl TutorReply {
                 board.extend(points);
             } else {
                 speech.push(line);
+                say(&mut shown, line);
             }
         }
         // A block the answer never closed still belongs on the board.
         if let Some(code) = fence
             && let Some(entry) = code_entry(&code.join("\\n"))
         {
+            show_code(&mut shown, &entry);
             board.push(entry);
         }
         Self {
@@ -395,6 +503,7 @@ impl TutorReply {
             step,
             finished,
             notes,
+            shown,
         }
     }
 }
@@ -630,18 +739,29 @@ struct SpokenStream {
     fence_line: bool,
     /// Inside a code block: nothing is spoken until it closes.
     in_fence: bool,
+    /// Code written in the middle of a line, until speech starts again.
+    inline_code: Option<String>,
 }
 
 impl SpokenStream {
     fn push(&mut self, delta: &str, on_sentence: &mut impl FnMut(&str)) {
         for ch in delta.chars() {
             if ch == '\n' {
+                self.inline_code = None;
                 self.finish(on_sentence);
                 if self.fence_line {
                     self.in_fence = !self.in_fence;
                 }
                 self.fence_line = false;
                 self.board_line = self.in_fence;
+                continue;
+            }
+            if let Some(code) = self.inline_code.as_mut() {
+                code.push(ch);
+                if let Some(end) = code_end(code) {
+                    self.pending = code[end..].to_owned();
+                    self.inline_code = None;
+                }
                 continue;
             }
             if self.in_fence {
@@ -670,6 +790,13 @@ impl SpokenStream {
                 self.pending.clear();
             } else if board_marker(clean).is_some() || progress_line(clean) {
                 self.board_line = true;
+                self.pending.clear();
+            } else if let Some(at) = self.pending.find(CODE_MARKER) {
+                let before = before_code(&self.pending[..at]).trim().to_owned();
+                if !before.is_empty() {
+                    on_sentence(&before);
+                }
+                self.inline_code = Some(self.pending[at + CODE_MARKER.len()..].to_owned());
                 self.pending.clear();
             } else if end_of_sentence {
                 self.finish(on_sentence);
@@ -1294,6 +1421,51 @@ mod tests {
                 "CODIGO: if x == 1:\\n    y = 2",
             ]
         );
+    }
+
+    #[test]
+    fn code_in_the_middle_of_speech_is_shown_but_not_spoken() {
+        let text = "A ordem importa. EXEMPLO CODIGO: try {\\n    v[3] = 10;\\n} catch (RuntimeException e) {\\n    log(e);\\n} Repare: o catch mais específico vem antes.\nQUADRO: ordem dos catch";
+        let mut stream = SpokenStream::default();
+        let mut spoken = Vec::new();
+        let chars: Vec<char> = text.chars().collect();
+        for piece in chars.chunks(3) {
+            let piece: String = piece.iter().collect();
+            stream.push(&piece, &mut |s| spoken.push(s.to_owned()));
+        }
+        stream.finish(&mut |s| spoken.push(s.to_owned()));
+        assert_eq!(
+            spoken,
+            [
+                "A ordem importa.",
+                "Repare: o catch mais específico vem antes."
+            ]
+        );
+
+        let reply = TutorReply::parse(text);
+        assert_eq!(
+            reply.speech,
+            "A ordem importa.\nRepare: o catch mais específico vem antes."
+        );
+        assert_eq!(
+            reply.board,
+            [
+                "CODIGO: try {\\n    v[3] = 10;\\n} catch (RuntimeException e) {\\n    log(e);\\n}",
+                "ordem dos catch",
+            ]
+        );
+        assert_eq!(
+            reply.shown_text(str::to_owned),
+            "A ordem importa.\n```\ntry {\n    v[3] = 10;\n} catch (RuntimeException e) {\n    log(e);\n}\n```\nRepare: o catch mais específico vem antes."
+        );
+    }
+
+    #[test]
+    fn code_ends_only_where_speech_starts() {
+        assert_eq!(code_end("int x = 1;\\n} Veja"), Some(14));
+        assert_eq!(code_end("print(i) 注意"), Some(9));
+        assert_eq!(code_end("foo(); bar();"), None);
+        assert_eq!(code_end("if (x) {"), None);
     }
 
     #[test]

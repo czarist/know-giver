@@ -154,7 +154,10 @@ highlights when you want one.
 - **Mistakes notebook**: every question you miss is kept until you get it right; it
   opens the next quiz on the topic and the teacher goes over it in the lesson.
 - **Spaced review (SM-2)**: topics come back right before you would forget them, as
-  three questions read aloud that you can answer by speaking.
+  three questions read aloud that you can answer by speaking. The topic's handout
+  opens beside the questions to look things up.
+- **Code shown as code**: in the lesson chat, quizzes and reviews, code is drawn in a
+  colored monospace block; the teacher comments on it and never reads it aloud.
 - **Past exams and material**: past exams (with their answer key, in the same file or
   another one) and handouts, filtered against your
   syllabus, with the reason for whatever is set aside.
