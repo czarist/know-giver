@@ -89,7 +89,9 @@ fn question_view(
         }
     });
     ui.add_space(8.0);
-    ui.label(RichText::new(&question.prompt).size(18.0));
+    crate::code_text::show(ui, &question.prompt, Some(18.0), |ui, text| {
+        ui.label(RichText::new(text).size(18.0));
+    });
     let true_false = question.is_true_false();
     if true_false {
         widgets::hint(ui, &t!("quiz.judge"));
@@ -142,7 +144,9 @@ fn question_view(
             widgets::callout(ui, color, |ui| {
                 ui.label(RichText::new(verdict).strong().color(color));
                 if !question.explanation.is_empty() {
-                    ui.label(&question.explanation);
+                    crate::code_text::show(ui, &question.explanation, None, |ui, text| {
+                        ui.label(text);
+                    });
                 }
             });
         };

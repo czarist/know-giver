@@ -6,6 +6,31 @@ All notable changes to Know Giver. Format based on
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-06
+
+### Added
+- The review screen has a *Open handout* button: the topic's handout (introduction,
+  sections, key points, examples, pitfalls and summary, without the exercises) opens in
+  a side panel while answering. Topics without a handout say to generate it from the
+  Study plan screen. Available in all six interface languages.
+- Code in the lesson chat, quiz questions, quiz explanations and review questions is
+  shown in a colored monospace block. Code fenced with ``` and plain lines of code
+  (ending in `{`, `}` or `;`, with the indented lines around them) are both found.
+
+### Fixed
+- Code the tutor wrote in the middle of a sentence ("EXEMPLO CODIGO: try {...} Repare:
+  ...") was read aloud and shown raw in the chat. It now goes to the board and the chat
+  as code; the speech before and after it is still spoken.
+
+### Changed
+- The quiz prompt, in every language, asks for code in ``` blocks.
+
+## [0.47.6] - 2026-11-30
+
+### Added
+- The Study plan screen can group topics by week, subject or difficulty: easy, medium
+  and hard. The grouping is available in all six interface languages.
+
 ## [0.47.5] - 2026-11-28
 
 ### Changed

@@ -66,7 +66,8 @@ O edital é lido no seu computador; só o conteúdo programático vai para a IA.
   pergunta para qual você vai concorrer, então o plano traz as matérias comuns e só as
   específicas do *seu* cargo.
 - **Sua rotina.** O número de semanas e de horas por semana define um plano por semana,
-  matéria e tópico. Dá para manter vários concursos lado a lado.
+  matéria e tópico. Na aba Plano de Estudo, agrupe os tópicos por semana, matéria ou
+  dificuldade. Dá para manter vários concursos lado a lado.
 - **PDF escaneado.** Páginas sem texto podem ser transcritas por um modelo de visão que
   você configura.
 
@@ -163,7 +164,10 @@ você quiser.
 - **Caderno de erros**: toda questão que você erra fica guardada até você acertar; ela abre
   o próximo quiz do tópico e o professor a retoma na aula.
 - **Revisão espaçada (SM-2)**: os tópicos voltam pouco antes de você esquecer, como três
-  perguntas lidas em voz alta que você pode responder falando.
+  perguntas lidas em voz alta que você pode responder falando. A apostila do tópico
+  abre ao lado das perguntas para consulta.
+- **Código formatado**: no chat da aula, no quiz e na revisão, o código aparece num bloco
+  monoespaçado e colorido; o professor comenta o código e nunca o lê em voz alta.
 - **Provas anteriores e material**: provas anteriores (com gabarito, no mesmo arquivo ou
   em outro) e apostilas da banca, filtradas pelo seu conteúdo programático, com o motivo
   de tudo o que fica de fora.

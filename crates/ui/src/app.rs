@@ -112,8 +112,9 @@ struct Toast {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PlanView {
     #[default]
-    ByWeek,
-    BySubject,
+    Week,
+    Subject,
+    Difficulty,
 }
 
 /// UI-only state: form contents and view choices.
@@ -126,6 +127,8 @@ pub struct UiState {
     /// Captions over the teacher in the lesson.
     pub lesson_captions: bool,
     pub review_answer: String,
+    /// The topic's handout, open beside a review; `None` when closed.
+    pub review_handout: Option<(kg_engine::TopicId, Option<kg_engine::TopicHandout>)>,
     pub confirm_delete: Option<PlanId>,
     pub confirm_delete_doc: Option<kg_engine::DocumentId>,
     /// Topic picked for a set-aside board item, before "use anyway".
@@ -250,6 +253,7 @@ impl KnowGiverApp {
                 lesson_input: String::new(),
                 lesson_captions: true,
                 review_answer: String::new(),
+                review_handout: None,
                 confirm_delete: None,
                 confirm_delete_doc: None,
                 board_choice: std::collections::HashMap::new(),

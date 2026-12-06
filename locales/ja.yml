@@ -191,6 +191,8 @@ plan:
   summary: "%{weeks} 週 · %{topics} トピック · %{done} 完了"
   by_week: "週ごと"
   by_subject: "科目ごと"
+  by_difficulty: "難易度ごと"
+  difficulty_empty: "この難易度のトピックはありません。"
   switch: "プランを切り替える"
   week: "第 %{n} 週"
   this_week: "今週"
@@ -340,6 +342,9 @@ quiz:
     keep_going: "次のクイズの前に、このトピックのレッスンを受けましょう。"
 
 review:
+  open_handout: "テキストを見る"
+  close_handout: "テキストを閉じる"
+  no_handout: "このトピックにはまだ学習テキストがありません。学習プラン画面で作成してください。"
   round: "第 %{n} 問 / %{total}"
   next_question: "次の問題"
   finish_early: "ここで終えて復習を評価することもできます："

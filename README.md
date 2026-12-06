@@ -66,7 +66,8 @@ The exam notice is read on your machine; only its syllabus goes to the AI.
   asks which one you are applying for, so the plan has the shared subjects plus only
   *your* position's specific ones.
 - **Your schedule.** Number of weeks and hours per week shape a plan by week, subject
-  and topic. Keep several exams side by side.
+  and topic. In the plan, group topics by week, subject or difficulty. Keep several
+  exams side by side.
 - **Scanned PDFs.** Pages without text can be transcribed by a vision model you configure.
 
 <p align="center">
@@ -153,7 +154,10 @@ highlights when you want one.
 - **Mistakes notebook**: every question you miss is kept until you get it right; it
   opens the next quiz on the topic and the teacher goes over it in the lesson.
 - **Spaced review (SM-2)**: topics come back right before you would forget them, as
-  three questions read aloud that you can answer by speaking.
+  three questions read aloud that you can answer by speaking. The topic's handout
+  opens beside the questions to look things up.
+- **Code shown as code**: in the lesson chat, quizzes and reviews, code is drawn in a
+  colored monospace block; the teacher comments on it and never reads it aloud.
 - **Past exams and material**: past exams (with their answer key, in the same file or
   another one) and handouts, filtered against your
   syllabus, with the reason for whatever is set aside.
